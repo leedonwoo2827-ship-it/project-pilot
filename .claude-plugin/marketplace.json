@@ -1,0 +1,16 @@
+{
+  "name": "bizmgmt",
+  "owner": {
+    "name": "dekman",
+    "email": "editor0712@ubion.co.kr"
+  },
+  "plugins": [
+    {
+      "name": "project-pilot",
+      "source": "./",
+      "description": "사업·프로젝트 계획서를 체크리스트 HTML로 만들고, 진행 결과를 모아 결과보고서(Markdown·Word)로 정리하는 플러그인",
+      "version": "0.1.0",
+      "keywords": ["project", "checklist", "report", "사업관리", "체크리스트", "결과보고서"]
+    }
+  ]
+}

@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{{TITLE}}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  :root {
+    --bg: #F7F8FA;
+    --bg-soft: #EEF2F7;
+    --card: #FFFFFF;
+    --ink: #1F2937;
+    --ink-soft: #6B7280;
+    --line: #E5E7EB;
+    --accent: #2F6FED;
+    --accent-soft: #DCE7FA;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --hold: #9CA3AF;
+    --danger: #EF4444;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.06);
+    --radius: 14px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+                 "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--ink); background: var(--bg);
+    line-height: 1.55;
+    -webkit-text-size-adjust: 100%;
+    padding: 0 0 calc(120px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, #EAF1FE 0%, #F7F8FA 100%);
+    border-bottom: 1px solid var(--line);
+    padding: calc(20px + env(safe-area-inset-top)) 20px 18px;
+  }
+  .kicker {
+    font-size: 11px; letter-spacing: .14em; color: var(--accent);
+    font-weight: 700; text-transform: uppercase;
+  }
+  h1 {
+    margin: 4px 0 6px; font-size: 22px; font-weight: 800;
+    letter-spacing: -.01em;
+  }
+  .hero .meta {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    font-size: 12px; color: var(--ink-soft);
+  }
+  .hero .meta .pill {
+    background: rgba(255,255,255,.85); border: 1px solid var(--line);
+    border-radius: 999px; padding: 3px 10px;
+  }
+
+  /* Progress bar */
+  .progress-wrap { padding: 10px 16px 0; max-width: 900px; margin: 0 auto; }
+  .progress {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .progress .bar {
+    flex: 1; height: 8px; background: var(--bg-soft);
+    border-radius: 999px; overflow: hidden;
+  }
+  .progress .bar > i {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, var(--accent), #6BA1FB);
+    width: 0%; transition: width .3s ease;
+  }
+  .progress .num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700; font-size: 13px;
+  }
+  .progress .num small { color: var(--ink-soft); font-weight: 500; }
+
+  /* Tabs */
+  .tabs {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(247,248,250,.92);
+    backdrop-filter: saturate(140%) blur(8px);
+    -webkit-backdrop-filter: saturate(140%) blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 12px;
+    display: flex; gap: 6px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    border: 1px solid var(--line); background: var(--card);
+    color: var(--ink-soft);
+    padding: 9px 14px; border-radius: 999px;
+    min-height: 40px; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .tab .pct { font-size: 11px; opacity: .7; margin-left: 4px; }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* Container */
+  .container { max-width: 900px; margin: 0 auto; padding: 12px 16px; }
+  .phase { display: none; }
+  .phase.active { display: block; }
+  .single .phase { display: block; }
+
+  .section-head {
+    margin: 14px 4px 10px;
+  }
+  .section-head h2 {
+    margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+  }
+  .section-head .sub { font-size: 12px; color: var(--ink-soft); }
+
+  /* Card */
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 14px; margin: 0 0 10px;
+    transition: border-color .15s ease;
+  }
+  .card.s-done { border-color: #BBF1D6; background: #F4FBF7; }
+  .card.s-doing { border-color: #FDE3B6; background: #FFFBF1; }
+  .card.s-hold  { background: #F8F8F9; }
+
+  .card-top {
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .card-top .check {
+    width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;
+    border: 1.5px solid #BBC1CC; border-radius: 6px;
+    background: #fff; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .card-top .check[data-state="done"] { background: var(--ok); border-color: var(--ok); }
+  .card-top .check[data-state="done"]::after { content: "✓"; color: #fff; font-weight: 700; }
+  .card-top .check[data-state="doing"] { background: var(--warn); border-color: var(--warn); }
+  .card-top .check[data-state="doing"]::after { content: "·"; color: #fff; font-weight: 900; font-size: 22px; line-height: 0; }
+  .card-top .check[data-state="hold"] { background: var(--hold); border-color: var(--hold); }
+  .card-top .check[data-state="hold"]::after { content: "—"; color: #fff; font-weight: 700; }
+
+  .card-top .body { flex: 1; min-width: 0; }
+  .card-top .name {
+    font-size: 15px; font-weight: 700; letter-spacing: -.01em; margin: 0;
+  }
+  .card-top .desc {
+    font-size: 13px; color: var(--ink-soft); margin: 3px 0 0;
+  }
+  .card .meta-row {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 8px; font-size: 12px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: 6px;
+    background: var(--bg-soft); color: var(--ink-soft);
+    border: 1px solid var(--line);
+    font-weight: 600; font-size: 11px;
+  }
+  .badge.b-accent { background: var(--accent-soft); color: var(--accent); border-color: #BFD3F8; }
+  .badge.b-ok { background: #E5F8EE; color: var(--ok); border-color: #BBF1D6; }
+  .badge.b-warn { background: #FEF4DD; color: #B57612; border-color: #FDE3B6; }
+
+  /* Detail panel */
+  .detail {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: none;
+  }
+  .card.expanded .detail { display: block; }
+  .more-btn {
+    margin-top: 8px; background: none; border: 0;
+    color: var(--accent); font-weight: 600; font-size: 12.5px;
+    cursor: pointer; padding: 4px 0;
+  }
+  .more-btn::after { content: " ▾"; }
+  .card.expanded .more-btn::after { content: " ▴"; }
+
+  .field-grid {
+    display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  @media (min-width: 640px) {
+    .field-grid { grid-template-columns: 1fr 1fr; }
+    .field-grid .full { grid-column: 1 / -1; }
+  }
+  .field label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: var(--ink-soft); margin-bottom: 4px;
+    letter-spacing: .02em;
+  }
+  .field input[type="text"],
+  .field input[type="date"],
+  .field input[type="number"],
+  .field select,
+  .field textarea {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; font-size: 14px;
+  }
+  .field textarea { resize: vertical; min-height: 60px; field-sizing: content; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: 2px solid var(--accent-soft); border-color: var(--accent);
+  }
+  .quant-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .quant-row .field label small { color: var(--ink-soft); font-weight: 500; margin-left: 4px; }
+
+  /* Attachments */
+  .attachments {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 6px;
+  }
+  .att {
+    position: relative; aspect-ratio: 1 / 1;
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--line); background: var(--bg-soft);
+    display: grid; place-items: center; text-align: center;
+    font-size: 11px; color: var(--ink-soft); padding: 4px;
+  }
+  .att img { width: 100%; height: 100%; object-fit: cover; }
+  .att .x {
+    position: absolute; top: 3px; right: 3px;
+    width: 22px; height: 22px;
+    border: 0; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
+    cursor: pointer; display: grid; place-items: center;
+  }
+  .att .name { word-break: break-all; padding: 2px; }
+  .att.file::before { content: "📎"; font-size: 22px; display: block; margin-bottom: 2px; }
+  .add-att {
+    aspect-ratio: 1 / 1;
+    border: 1.5px dashed #BFD3F8; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .add-att .plus { font-size: 20px; }
+
+  /* Status switcher row */
+  .status-row {
+    display: inline-flex; gap: 4px; padding: 3px;
+    background: var(--bg-soft); border-radius: 999px;
+    margin-top: 8px;
+  }
+  .status-row button {
+    border: 0; background: transparent;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .status-row button.on[data-s="plan"] { background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .status-row button.on[data-s="doing"] { background: var(--warn); color: #fff; }
+  .status-row button.on[data-s="done"] { background: var(--ok); color: #fff; }
+  .status-row button.on[data-s="hold"] { background: var(--hold); color: #fff; }
+
+  /* Action bar */
+  .actionbar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex; gap: 6px;
+    background: rgba(31,41,55,.95);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px;
+    box-shadow: 0 12px 32px rgba(15,23,42,.25);
+    z-index: 50;
+    backdrop-filter: blur(8px);
+    flex-wrap: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .actionbar::-webkit-scrollbar { display: none; }
+  .actionbar button {
+    flex: 0 0 auto;
+    border: 0; background: transparent; color: #fff;
+    padding: 8px 12px; min-height: 38px; border-radius: 999px;
+    font-weight: 700; font-size: 12.5px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .actionbar button.primary { background: var(--accent); }
+  .actionbar button:active { transform: scale(.97); }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 90px;
+    transform: translateX(-50%) translateY(20px);
+    opacity: 0;
+    background: #1F2937; color: #fff;
+    padding: 9px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600;
+    transition: all .25s ease;
+    pointer-events: none;
+    z-index: 60; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,.88);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+  .lightbox .close {
+    position: absolute; top: 14px; right: 14px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,.15); color: #fff; border: 0;
+    font-size: 18px; cursor: pointer;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center; color: var(--ink-soft);
+    font-size: 11.5px; padding: 14px 16px;
+  }
+  details.howto {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 10px 14px;
+    margin: 8px 0 16px; font-size: 13px;
+  }
+  details.howto summary { font-weight: 700; cursor: pointer; color: var(--accent); }
+  details.howto p { margin: 8px 0; color: var(--ink-soft); }
+
+  /* Print / exported (hide controls when shared as readonly) */
+  body.exported .actionbar,
+  body.exported .add-att,
+  body.exported .att .x,
+  body.exported .more-btn,
+  body.exported .status-row { display: none !important; }
+  body.exported .card .detail { display: block !important; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">PROJECT PILOT</div>
+  <h1 id="t-title">{{TITLE}}</h1>
+  <div class="meta">
+    <span class="pill" id="t-period">{{PERIOD}}</span>
+    <span class="pill" id="t-owner">{{OWNER}}</span>
+    <span class="pill" id="t-budget">{{BUDGET}}</span>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress">
+    <div class="bar"><i id="bar-i"></i></div>
+    <div class="num"><span id="bar-num">0</span><small>%</small></div>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs"></nav>
+
+<main class="container" id="content"></main>
+
+<div class="actionbar" role="toolbar">
+  <button id="btn-md" class="primary">📝 보고서 데이터(MD) 저장</button>
+  <button id="btn-json">💾 JSON 저장</button>
+  <button id="btn-import">📂 JSON 불러오기</button>
+  <button id="btn-clear">🗑 초기화</button>
+</div>
+
+<input type="file" id="json-input" accept=".json" style="display:none" />
+
+<div class="lightbox" id="lightbox">
+  <button class="close" id="lightbox-close">✕</button>
+  <img id="lightbox-img" alt="" />
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="plan-data" type="application/json">{{PLAN_DATA_JSON}}</script>
+
+<script>
+/* ============================================================
+   project-pilot · 체크리스트 템플릿
+   ============================================================ */
+const PLAN = JSON.parse(document.getElementById('plan-data').textContent);
+const SINGLE = !PLAN.phases || PLAN.phases.length <= 1;
+const STORE_KEY = 'pp_state_' + (PLAN.id || PLAN.title || 'default');
+
+/* state model */
+const state = loadState();
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // initialize
+  const s = { items: {} };
+  PLAN.phases.forEach(ph => ph.items.forEach(it => {
+    s.items[it.id] = { status: 'plan', memo: '', planVal: '', actualVal: '', owner: '', dueDate: '', note: '' };
+  }));
+  return s;
+}
+function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* render */
+document.getElementById('t-title').textContent = PLAN.title || '사업관리 체크리스트';
+document.getElementById('t-period').textContent = PLAN.period ? '🗓 ' + PLAN.period : '';
+document.getElementById('t-owner').textContent = PLAN.owner ? '👤 ' + PLAN.owner : '';
+document.getElementById('t-budget').textContent = PLAN.budget ? '💰 ' + PLAN.budget : '';
+[...document.querySelectorAll('.hero .pill')].forEach(p => { if (!p.textContent.trim()) p.style.display='none'; });
+
+const tabsEl = document.getElementById('tabs');
+const content = document.getElementById('content');
+if (SINGLE) document.body.classList.add('single');
+
+PLAN.phases.forEach((ph, i) => {
+  if (!SINGLE) {
+    const t = document.createElement('button');
+    t.className = 'tab' + (i === 0 ? ' active' : '');
+    t.dataset.target = ph.id;
+    t.innerHTML = `${ph.label}<span class="pct" data-pct="${ph.id}">0%</span>`;
+    tabsEl.appendChild(t);
+  }
+  const sec = document.createElement('section');
+  sec.className = 'phase' + (i === 0 ? ' active' : '');
+  sec.id = ph.id;
+
+  if (SINGLE && ph.label) {
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.innerHTML = `<h2>${ph.label}</h2><span class="sub">${ph.sub || ''}</span>`;
+    sec.appendChild(head);
+  } else if (!SINGLE && ph.sub) {
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.innerHTML = `<h2>${ph.label}</h2><span class="sub">${ph.sub}</span>`;
+    sec.appendChild(head);
+  }
+
+  ph.items.forEach(it => sec.appendChild(makeCard(it)));
+  content.appendChild(sec);
+});
+
+if (!SINGLE) {
+  tabsEl.addEventListener('click', (e) => {
+    const t = e.target.closest('.tab'); if (!t) return;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    document.querySelectorAll('.phase').forEach(d => d.classList.toggle('active', d.id === t.dataset.target));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+function makeCard(it) {
+  const s = state.items[it.id] ||= { status:'plan', memo:'', planVal:'', actualVal:'', owner:'', dueDate:'', note:'' };
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.id = it.id;
+  applyStatusClass(card, s.status);
+
+  const tagHtml = (it.tags || []).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('');
+  const planTag = it.planUnit ? `<span class="badge b-accent">계획 ${escapeHtml(it.planUnit)}</span>` : '';
+  card.innerHTML = `
+    <div class="card-top">
+      <button class="check" data-state="${s.status}" aria-label="상태 변경"></button>
+      <div class="body">
+        <div class="name">${escapeHtml(it.name)}</div>
+        ${it.desc ? `<div class="desc">${escapeHtml(it.desc)}</div>` : ''}
+        <div class="meta-row">
+          ${it.due ? `<span class="badge">📅 ${escapeHtml(it.due)}</span>` : ''}
+          ${it.assignee ? `<span class="badge">👤 ${escapeHtml(it.assignee)}</span>` : ''}
+          ${tagHtml}${planTag}
+        </div>
+        <div class="status-row">
+          <button data-s="plan">계획</button>
+          <button data-s="doing">진행중</button>
+          <button data-s="done">완료</button>
+          <button data-s="hold">보류</button>
+        </div>
+        <button class="more-btn">상세 입력</button>
+        <div class="detail">
+          <div class="field-grid">
+            <div class="field full">
+              <label>수행 결과 메모</label>
+              <textarea data-f="memo" placeholder="실제 수행한 내용·결과·이슈를 적습니다.">${escapeHtml(s.memo)}</textarea>
+            </div>
+            <div class="field">
+              <label>담당자</label>
+              <input type="text" data-f="owner" value="${escapeHtml(s.owner)}" placeholder="${escapeHtml(it.assignee || '')}">
+            </div>
+            <div class="field">
+              <label>완료일</label>
+              <input type="date" data-f="dueDate" value="${escapeHtml(s.dueDate)}">
+            </div>
+            <div class="field">
+              <label>계획값 <small>${escapeHtml(it.planUnit || '')}</small></label>
+              <input type="text" data-f="planVal" value="${escapeHtml(s.planVal)}" placeholder="${escapeHtml(it.planVal || '')}">
+            </div>
+            <div class="field">
+              <label>실적값 <small>${escapeHtml(it.planUnit || '')}</small></label>
+              <input type="text" data-f="actualVal" value="${escapeHtml(s.actualVal)}">
+            </div>
+            <div class="field full">
+              <label>특이사항</label>
+              <input type="text" data-f="note" value="${escapeHtml(s.note)}" placeholder="리스크·후속조치 등">
+            </div>
+          </div>
+          <div style="margin-top:10px"><label style="font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.02em">증빙·첨부</label></div>
+          <div class="attachments" data-att="${it.id}"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  return card;
+}
+
+function applyStatusClass(card, st) {
+  card.classList.remove('s-plan','s-doing','s-done','s-hold');
+  card.classList.add('s-' + st);
+}
+
+/* delegated handlers */
+content.addEventListener('click', async (e) => {
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const id = card.dataset.id;
+
+  if (e.target.closest('.more-btn')) {
+    card.classList.toggle('expanded');
+    return;
+  }
+  if (e.target.classList.contains('check')) {
+    cycleStatus(card);
+    return;
+  }
+  const sb = e.target.closest('.status-row button');
+  if (sb) {
+    setStatus(card, sb.dataset.s);
+    return;
+  }
+  const add = e.target.closest('.add-att');
+  if (add) {
+    pendingAttId = add.dataset.itemId;
+    fileInput.value = '';
+    fileInput.click();
+    return;
+  }
+  const x = e.target.closest('.att .x');
+  if (x) {
+    if (confirm('첨부를 삭제할까요?')) {
+      const key = Number(x.dataset.key);
+      await deleteAtt(key);
+      renderAttachments(id);
+    }
+    return;
+  }
+  const im = e.target.closest('.att img');
+  if (im) openLightbox(im.src);
+});
+
+content.addEventListener('input', (e) => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const f = e.target.dataset.f;
+  if (!f) return;
+  const id = card.dataset.id;
+  state.items[id][f] = e.target.value;
+  saveState();
+});
+
+function cycleStatus(card) {
+  const order = ['plan','doing','done','hold'];
+  const cur = state.items[card.dataset.id].status;
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setStatus(card, next);
+}
+function setStatus(card, st) {
+  const id = card.dataset.id;
+  state.items[id].status = st;
+  card.querySelector('.check').dataset.state = st;
+  card.querySelectorAll('.status-row button').forEach(b => b.classList.toggle('on', b.dataset.s === st));
+  applyStatusClass(card, st);
+  saveState();
+  updateProgress();
+}
+
+/* initialize statuses + render attachments */
+document.querySelectorAll('.card').forEach(c => {
+  const st = state.items[c.dataset.id].status;
+  c.querySelectorAll('.status-row button').forEach(b => b.classList.toggle('on', b.dataset.s === st));
+  renderAttachments(c.dataset.id);
+});
+updateProgress();
+
+function updateProgress() {
+  const ids = Object.keys(state.items);
+  const done = ids.filter(k => state.items[k].status === 'done').length;
+  const pct = ids.length ? Math.round(done / ids.length * 100) : 0;
+  document.getElementById('bar-i').style.width = pct + '%';
+  document.getElementById('bar-num').textContent = pct;
+  // per-phase
+  PLAN.phases.forEach(ph => {
+    const total = ph.items.length;
+    const d = ph.items.filter(it => state.items[it.id].status === 'done').length;
+    const p = total ? Math.round(d/total*100) : 0;
+    const el = document.querySelector(`[data-pct="${ph.id}"]`);
+    if (el) el.textContent = p + '%';
+  });
+}
+
+/* ============================================================
+   IndexedDB attachments
+   ============================================================ */
+const DB = 'project_pilot', S = 'attachments';
+function odb() { return new Promise((r,j)=>{ const x=indexedDB.open(DB,1); x.onupgradeneeded=()=>x.result.createObjectStore(S,{keyPath:'id',autoIncrement:true}); x.onsuccess=()=>r(x.result); x.onerror=()=>j(x.error); }); }
+async function txn(mode, fn) { const db=await odb(); return new Promise((r,j)=>{ const t=db.transaction(S,mode); const o=fn(t.objectStore(S)); t.oncomplete=()=>r(o); t.onerror=()=>j(t.error); }); }
+async function addAtt(itemId, file, dataUrl, kind) { return txn('readwrite', s => s.add({ itemId, name: file.name, size: file.size, type: file.type, dataUrl, kind, ts: Date.now() })); }
+async function getAtts(itemId) { return txn('readonly', s => new Promise(r => { const out=[]; s.openCursor().onsuccess=e=>{ const c=e.target.result; if(c){ if(c.value.itemId===itemId) out.push({key:c.key,...c.value}); c.continue(); } else r(out); }; })); }
+async function getAllAtts() { return txn('readonly', s => new Promise(r => { const out=[]; s.openCursor().onsuccess=e=>{ const c=e.target.result; if(c){ out.push({key:c.key,...c.value}); c.continue(); } else r(out); }; })); }
+async function deleteAtt(key) { return txn('readwrite', s => s.delete(key)); }
+async function clearAtt() { return txn('readwrite', s => s.clear()); }
+
+const fileInput = document.createElement('input');
+fileInput.type = 'file'; fileInput.multiple = true;
+fileInput.style.display = 'none';
+document.body.appendChild(fileInput);
+let pendingAttId = null;
+
+fileInput.addEventListener('change', async (e) => {
+  if (!pendingAttId) return;
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  toast(`첨부 ${files.length}개 처리중...`);
+  for (const f of files) {
+    try {
+      let dataUrl, kind;
+      if (f.type.startsWith('image/')) {
+        dataUrl = await compressImg(f, 1600, 0.85);
+        kind = 'image';
+      } else {
+        dataUrl = await fileToDataURL(f);
+        kind = 'file';
+      }
+      await addAtt(pendingAttId, f, dataUrl, kind);
+    } catch (err) { console.error(err); }
+  }
+  await renderAttachments(pendingAttId);
+  toast('완료 ✓');
+  pendingAttId = null;
+});
+
+function fileToDataURL(f) { return new Promise((r,j)=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.onerror=j; fr.readAsDataURL(f); }); }
+function compressImg(file, maxW, q) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const ratio = Math.min(1, maxW / im.width);
+        const w = Math.round(im.width * ratio), h = Math.round(im.height * ratio);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(im, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', q));
+      }; im.onerror = rej; im.src = fr.result;
+    }; fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+async function renderAttachments(itemId) {
+  const grid = document.querySelector(`[data-att="${itemId}"]`);
+  if (!grid) return;
+  const list = await getAtts(itemId);
+  grid.innerHTML = '';
+  list.forEach(a => {
+    const cell = document.createElement('div');
+    cell.className = 'att' + (a.kind === 'file' ? ' file' : '');
+    if (a.kind === 'image') {
+      cell.innerHTML = `<img src="${a.dataUrl}" alt="" /><button class="x" data-key="${a.key}">✕</button>`;
+    } else {
+      cell.innerHTML = `<div class="name">${escapeHtml(a.name)}</div><button class="x" data-key="${a.key}">✕</button>`;
+    }
+    grid.appendChild(cell);
+  });
+  const add = document.createElement('button');
+  add.className = 'add-att'; add.type = 'button';
+  add.dataset.itemId = itemId;
+  add.innerHTML = `<div><div class="plus">＋</div>첨부</div>`;
+  grid.appendChild(add);
+}
+
+/* ============================================================
+   Lightbox + toast
+   ============================================================ */
+const lb = document.getElementById('lightbox'), lbi = document.getElementById('lightbox-img');
+function openLightbox(src) { lbi.src = src; lb.classList.add('open'); }
+function closeLightbox() { lb.classList.remove('open'); lbi.src = ''; }
+lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+const toastEl = document.getElementById('toast'); let tT;
+function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
+
+/* ============================================================
+   Export: Markdown / JSON
+   ============================================================ */
+document.getElementById('btn-md').addEventListener('click', async () => {
+  toast('보고서 데이터 만드는 중...');
+  const atts = await getAllAtts();
+  const byItem = {};
+  atts.forEach(a => (byItem[a.itemId] ||= []).push(a));
+
+  const lines = [];
+  lines.push(`# ${PLAN.title || '사업관리 결과보고서'} - 작성용 데이터`);
+  lines.push('');
+  if (PLAN.period) lines.push(`- 기간: ${PLAN.period}`);
+  if (PLAN.owner) lines.push(`- 주관: ${PLAN.owner}`);
+  if (PLAN.budget) lines.push(`- 예산: ${PLAN.budget}`);
+  const ids = Object.keys(state.items);
+  const done = ids.filter(k => state.items[k].status === 'done').length;
+  const doing = ids.filter(k => state.items[k].status === 'doing').length;
+  const hold = ids.filter(k => state.items[k].status === 'hold').length;
+  lines.push(`- 진행률: ${ids.length ? Math.round(done/ids.length*100):0}% (완료 ${done} / 진행 ${doing} / 보류 ${hold} / 전체 ${ids.length})`);
+  lines.push('');
+
+  PLAN.phases.forEach(ph => {
+    lines.push(`## ${ph.label}${ph.sub ? ' — ' + ph.sub : ''}`);
+    lines.push('');
+    ph.items.forEach(it => {
+      const s = state.items[it.id];
+      const stMap = { plan:'⬜ 계획', doing:'🟡 진행중', done:'✅ 완료', hold:'⏸ 보류' };
+      lines.push(`### ${stMap[s.status]} ${it.name}`);
+      if (it.desc) lines.push(`- 과제: ${it.desc}`);
+      if (s.owner || it.assignee) lines.push(`- 담당자: ${s.owner || it.assignee}`);
+      if (s.dueDate || it.due) lines.push(`- 완료일: ${s.dueDate || it.due}`);
+      if (it.planUnit || s.planVal || s.actualVal) {
+        lines.push(`- 계획값: ${s.planVal || it.planVal || '-'} ${it.planUnit || ''}`);
+        lines.push(`- 실적값: ${s.actualVal || '-'} ${it.planUnit || ''}`);
+      }
+      if (s.memo) {
+        lines.push('- 수행 결과:');
+        s.memo.split('\n').forEach(L => lines.push(`  > ${L}`));
+      }
+      if (s.note) lines.push(`- 특이사항: ${s.note}`);
+      const itAtts = byItem[it.id] || [];
+      if (itAtts.length) {
+        lines.push(`- 증빙: ${itAtts.length}건`);
+        itAtts.forEach(a => lines.push(`  - ${a.kind === 'image' ? '🖼' : '📎'} ${a.name}`));
+      }
+      lines.push('');
+    });
+  });
+
+  const md = lines.join('\n');
+  download(md, `${slug(PLAN.title || 'project')}-data.md`, 'text/markdown;charset=utf-8');
+  toast('MD 저장 완료');
+});
+
+document.getElementById('btn-json').addEventListener('click', async () => {
+  const atts = await getAllAtts();
+  const out = { plan: PLAN, state, attachments: atts.map(a => ({ ...a })) };
+  const blob = JSON.stringify(out, null, 2);
+  download(blob, `${slug(PLAN.title || 'project')}-state.json`, 'application/json');
+  toast('JSON 저장 완료 (사진/파일 포함)');
+});
+
+const jsonInput = document.getElementById('json-input');
+document.getElementById('btn-import').addEventListener('click', () => jsonInput.click());
+jsonInput.addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const txt = await f.text();
+  try {
+    const data = JSON.parse(txt);
+    if (!confirm('현재 입력 내용을 덮어쓸까요?')) return;
+    if (data.state) {
+      Object.assign(state, data.state);
+      saveState();
+    }
+    await clearAtt();
+    if (Array.isArray(data.attachments)) {
+      for (const a of data.attachments) {
+        await txn('readwrite', s => s.add({ itemId:a.itemId, name:a.name, size:a.size, type:a.type, dataUrl:a.dataUrl, kind:a.kind, ts:a.ts || Date.now() }));
+      }
+    }
+    location.reload();
+  } catch(err) { alert('JSON 형식이 올바르지 않습니다: ' + err.message); }
+});
+
+document.getElementById('btn-clear').addEventListener('click', async () => {
+  if (!confirm('현재 진행 입력값을 모두 초기화할까요? (과제 목록은 유지)')) return;
+  localStorage.removeItem(STORE_KEY);
+  await clearAtt();
+  location.reload();
+});
+
+function download(text, name, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+}
+function slug(s) { return (s||'project').replace(/\s+/g,'-').replace(/[^\w가-힣\-]/g,'').slice(0,40); }
+function escapeHtml(s) { return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* howto */
+const ht = document.createElement('details');
+ht.className = 'howto';
+ht.innerHTML = `
+  <summary>사용 안내 (펼치기)</summary>
+  <p>① 각 과제 카드의 ⬜ 체크박스를 눌러 <b>계획→진행→완료→보류</b> 순으로 상태를 바꿉니다.</p>
+  <p>② <b>상세 입력</b>을 펼치면 결과 메모, 계획값/실적값, 담당자, 완료일, 증빙 첨부를 입력할 수 있습니다.</p>
+  <p>③ 보고서가 필요할 때 하단 <b>📝 보고서 데이터(MD) 저장</b> → 받은 .md 파일을 Claude(Cowork)에 주면 결과보고서를 정리해 드립니다.</p>
+  <p>④ <b>💾 JSON 저장</b>은 첨부 파일까지 포함된 백업/공유용입니다. 다른 PC/폰에서 <b>📂 JSON 불러오기</b>로 복원 가능.</p>
+`;
+content.appendChild(ht);
+const ft = document.createElement('div'); ft.className = 'footer'; ft.innerHTML = 'project-pilot · v0.1';
+content.appendChild(ft);
+</script>
+</body>
+</html>

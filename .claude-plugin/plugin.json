@@ -1,0 +1,9 @@
+{
+  "name": "project-pilot",
+  "version": "0.1.0",
+  "description": "사업·프로젝트 계획서를 체크리스트 HTML로 만들고, 진행 결과를 모아 결과보고서(Markdown·Word)로 정리하는 플러그인",
+  "author": {
+    "name": "dekman"
+  },
+  "keywords": ["project", "checklist", "report", "사업관리", "체크리스트", "결과보고서"]
+}
