@@ -28,7 +28,7 @@
 ### Claude Code (CLI / VSCode)
 
 ```
-/plugin marketplace add dekman/project-pilot
+/plugin marketplace add leedonwoo2827-ship-it/project-pilot
 /plugin install project-pilot@bizmgmt
 ```
 
@@ -36,7 +36,7 @@
 
 ### Cowork (Claude Desktop)
 
-[Releases](https://github.com/dekman/project-pilot/releases) 에서 `.plugin` 파일을 다운로드한 뒤 Cowork 창에 드래그앤드롭. 직접 빌드하려면:
+[Releases](https://github.com/leedonwoo2827-ship-it/project-pilot/releases) 에서 `.plugin` 파일을 다운로드한 뒤 Cowork 창에 드래그앤드롭. 직접 빌드하려면:
 
 ```powershell
 Compress-Archive -Path * -DestinationPath project-pilot.zip
